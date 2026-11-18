@@ -31,4 +31,7 @@ class ActuatorContext:
         return self.state
 
     def apply_command(self, command: str) -> str:
-        return self.transition_to(rules.target_for_command(self.state, command))
+        target = rules.target_for_command(self.state, command)
+        if target == self.state:
+            return self.state  # an in-place command: allowed, but no lifecycle change
+        return self.transition_to(target)

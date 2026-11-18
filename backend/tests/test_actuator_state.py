@@ -49,9 +49,9 @@ def test_every_state_except_error_can_report_a_fault():
 
 def test_allowed_commands_depend_on_state():
     assert set(ctx("idle").allowed_commands) == {
-        "start_pump", "power_off", "enter_maintenance", "report_fault",
+        "start_pump", "power_off", "enter_maintenance", "report_fault", "set_light_level",
     }
-    assert set(ctx("running").allowed_commands) == {"stop_pump", "report_fault"}
+    assert set(ctx("running").allowed_commands) == {"stop_pump", "report_fault", "set_light_level"}
     assert "start_pump" not in ctx("running").allowed_commands
 
 
@@ -70,7 +70,7 @@ def test_commands_move_through_the_pump_cycle():
 
 def test_allowed_targets_match_the_commands():
     for state in rules.STATES:
-        expected = [rules.TRANSITIONS[state][cmd] for cmd in rules.allowed_commands(state)]
+        expected = list(rules.TRANSITIONS[state].values())
         assert rules.allowed_targets(state) == expected
 
 

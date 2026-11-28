@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import LocationConfigWizard from './features/config/LocationConfigWizard'
 import SensorList from './features/sensors/SensorList'
 import CommandPanel from './features/commands/CommandPanel'
+import EventFeed from './features/alerts/EventFeed'
 import ActuatorPanel from './features/actuators/ActuatorPanel'
 import ExecutionLog from './features/actuators/ExecutionLog'
 import OverviewPanel from './features/overview/OverviewPanel'
@@ -76,7 +77,7 @@ export default function App() {
 
         {/* 6 Stable Section Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
-          {REQUIRED_SECTIONS.filter((s) => s.id !== 'overview' && s.id !== 'controls').map((section) => (
+          {REQUIRED_SECTIONS.filter((s) => s.id !== 'overview' && s.id !== 'controls' && s.id !== 'events').map((section) => (
             <div
               key={section.id}
               id={section.id}
@@ -109,6 +110,7 @@ export default function App() {
           <ActuatorPanel />
           <ExecutionLog />
           <div id="controls"><CommandPanel /></div>
+          <div id="events"><EventFeed refreshKey={configVersion} /></div>
           <StrategyPanel refreshKey={configVersion} />
         </div>
       </main>

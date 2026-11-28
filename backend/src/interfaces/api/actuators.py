@@ -11,12 +11,13 @@ from src.domain.actuators.state import IllegalTransitionError, UnknownStateError
 from src.infrastructure.persistence.actuator_state_repository import ActuatorStateRepository
 from src.infrastructure.persistence.execution_log_repository import ExecutionLogRepository
 from src.infrastructure.persistence.session import get_db
+from src.application.alerts.wiring import build_event_bus
 
 router = APIRouter(prefix="/api", tags=["Actuators"])
 
 
 def get_service(db: Session = Depends(get_db)) -> ActuatorStateService:
-    return ActuatorStateService(ActuatorStateRepository(db))
+    return ActuatorStateService(ActuatorStateRepository(db), bus=build_event_bus(db))
 
 
 def get_apply_service(db: Session = Depends(get_db)) -> ActuatorApplyService:

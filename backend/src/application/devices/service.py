@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+from typing import Optional
 from uuid import UUID
 
 from src.application.devices.dto import ActuatorDto
 from src.domain.actuators.context import ActuatorContext
 from src.domain.actuators.state import INITIAL_STATE
+from src.domain.events.bus import EventBus
+from src.domain.events.events import ActuatorStateChanged
 
 
 class ActuatorNotFoundError(LookupError):
@@ -29,8 +32,12 @@ def _to_dto(device, stored_state: str | None) -> ActuatorDto:
 
 
 class ActuatorStateService:
-    def __init__(self, repo) -> None:
+    """Lists actuators and performs guarded state transitions. A saved transition is
+    published as ActuatorStateChanged."""
+
+    def __init__(self, repo, bus: Optional[EventBus] = None) -> None:
         self._repo = repo
+        self._bus = bus
 
     def list_actuators(self) -> list[ActuatorDto]:
         return [_to_dto(device, state) for device, state in self._repo.list_actuators()]
@@ -48,6 +55,18 @@ class ActuatorStateService:
         device, stored_state = found
 
         ctx = ActuatorContext(device.id, stored_state or INITIAL_STATE)
+        previous = ctx.state
+        location_id, zone_id = device.location_id, device.zone_id  # before the commit expires the row
         ctx.transition_to(target)  # raises before anything is saved
         self._repo.save_state(device.id, ctx.state)
+        if self._bus is not None:
+            self._bus.publish(
+                ActuatorStateChanged(
+                    state=ctx.state,
+                    previous_state=previous,
+                    device_id=device.id,
+                    location_id=location_id,
+                    zone_id=zone_id,
+                )
+            )
         return _to_dto(device, ctx.state)

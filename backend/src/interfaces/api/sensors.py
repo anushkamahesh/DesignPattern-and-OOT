@@ -10,6 +10,7 @@ from src.application.sensors.service import SensorService
 from src.infrastructure.persistence.device_repository import DeviceRepository
 from src.infrastructure.persistence.reading_repository import ReadingRepository
 from src.infrastructure.persistence.session import get_db
+from src.application.alerts.wiring import build_event_bus
 
 router = APIRouter(
     prefix="/api/sensors",
@@ -34,7 +35,7 @@ def get_sensor_service(db: Session = Depends(get_db)) -> SensorService:
 
 
 def get_reading_ingest(db: Session = Depends(get_db)) -> ReadingIngest:
-    return ReadingIngest(ReadingRepository(db))
+    return ReadingIngest(ReadingRepository(db), bus=build_event_bus(db))
 
 
 @router.get("", response_model=list[SensorResponse])

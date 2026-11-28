@@ -1,6 +1,7 @@
 from src.infrastructure.persistence.models import (
     ActuatorExecutionLogRow,
     ActuatorStateRow,
+    AlertRow,
     AutomationRuleRow,
     Base,
     CommandLogRow,
@@ -20,4 +21,5 @@ __all__ = [
     "ActuatorStateRow",
     "ActuatorExecutionLogRow",
     "CommandLogRow",
+    "AlertRow",
 ]

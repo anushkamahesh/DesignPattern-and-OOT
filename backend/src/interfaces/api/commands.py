@@ -11,6 +11,7 @@ from src.infrastructure.persistence.actuator_state_repository import ActuatorSta
 from src.infrastructure.persistence.command_log_repository import CommandLogRepository
 from src.infrastructure.persistence.execution_log_repository import ExecutionLogRepository
 from src.infrastructure.persistence.session import get_db
+from src.application.alerts.wiring import build_event_bus
 
 router = APIRouter(prefix="/api", tags=["Commands"])
 
@@ -20,6 +21,7 @@ def get_service(db: Session = Depends(get_db)) -> CommandService:
         ActuatorStateRepository(db),
         ExecutionLogRepository(db),
         CommandLogRepository(db),
+        bus=build_event_bus(db),
     )
 
 

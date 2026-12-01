@@ -1,4 +1,4 @@
-const BASE: string = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+import { API_BASE as BASE } from "../../services/config";
 
 export class ApiError extends Error {
   status: number;
@@ -56,3 +56,11 @@ export const updateSampling = (deviceId: string, body: SamplingUpdate) =>
     method: "PATCH",
     body: JSON.stringify(body),
   });
+
+export interface SamplingConfig {
+  sampling_interval_seconds: number;
+  tracking_enabled: boolean;
+}
+
+export const getSampling = (deviceId: string) =>
+  request<SamplingConfig>(`/api/devices/${deviceId}/sampling`);

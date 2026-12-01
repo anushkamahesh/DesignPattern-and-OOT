@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { subscribeRealtime } from "../../services/realtime";
+import { isRealtimeConnected, subscribeRealtime } from "../../services/realtime";
 import { useZoneAssignments } from "../config/useZoneAssignments";
 import { listAlerts } from "./alertsApi";
 import type { Alert } from "./alertsApi";
@@ -56,12 +56,12 @@ export default function EventFeed({ refreshKey = 0 }: { refreshKey?: number }) {
   useEffect(() => {
     setLoading(true);
     void load();
-    const id = window.setInterval(() => void load(), POLL_MS); // temporary poll, see note above
+    const id = window.setInterval(() => { if (!isRealtimeConnected()) void load(); }, POLL_MS); // fallback poll: skipped while the socket is connected
     return () => window.clearInterval(id);
   }, [load]);
 
   // Phase 12: the WebSocket delivers events here and the poll above goes away.
-  useEffect(() => subscribeRealtime(() => void load()), [load]);
+  useEffect(() => subscribeRealtime((e) => { if (e.type === "alert.created") void load(); }), [load]);
 
   const scopeOf = (a: Alert) => {
     if (a.zone_id) return zoneLabels.get(a.zone_id) ?? "a zone";
@@ -112,7 +112,7 @@ export default function EventFeed({ refreshKey = 0 }: { refreshKey?: number }) {
       </div>
 
       <p className="text-xs text-gray-500">
-        Active alerts, newest first. This list refreshes every 5 seconds; a live push replaces the refresh in Phase 12.
+        Active alerts, newest first. New alerts arrive live over the WebSocket; the list refreshes every 5 seconds only while the socket is down.
       </p>
 
       {error && <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-700">{error}</p>}

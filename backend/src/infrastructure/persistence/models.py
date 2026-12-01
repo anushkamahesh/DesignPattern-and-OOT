@@ -206,3 +206,15 @@ class AlertRow(Base):
     acknowledged_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+
+# Phase 12 hardening: the indexes created by the schema_hardening revision, declared here
+# too so that alembic autogenerate sees no difference.
+Index("ix_alerts_status_created_at", AlertRow.status, AlertRow.created_at)
+Index("ix_alerts_device_id", AlertRow.device_id)
+Index("ix_devices_location_id", DeviceRow.location_id)
+Index("ix_command_log_device_id_created_at", CommandLogRow.device_id, CommandLogRow.created_at)
+Index(
+    "ix_actuator_execution_log_device_id_created_at",
+    ActuatorExecutionLogRow.device_id,
+    ActuatorExecutionLogRow.created_at,
+)

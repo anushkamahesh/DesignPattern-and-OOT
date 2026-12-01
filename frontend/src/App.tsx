@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { API_BASE } from './services/config'
+import ConnectionBadge from './features/realtime/ConnectionBadge'
 import LocationConfigWizard from './features/config/LocationConfigWizard'
 import SensorList from './features/sensors/SensorList'
 import CommandPanel from './features/commands/CommandPanel'
@@ -23,7 +25,7 @@ export default function App() {
   const [configVersion, setConfigVersion] = useState(0)
 
   useEffect(() => {
-    fetch('/api/health')
+    fetch(`${API_BASE}/api/health`)
       .then((res) => res.json())
       .then((data) => {
         if (data?.status === 'ok') setApiStatus('ok')
@@ -43,6 +45,7 @@ export default function App() {
 
         <div className="flex items-center space-x-6">
           <span className="text-sm text-slate-400 font-medium">Home Dashboard</span>
+          <ConnectionBadge />
           <div className="flex items-center space-x-2 text-sm font-medium bg-slate-800 px-3 py-1 rounded-full border border-slate-700">
             <span>API:</span>
             {apiStatus === 'checking' && (

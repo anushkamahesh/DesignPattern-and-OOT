@@ -1,0 +1,19 @@
+# Optional MQTT broker. Not part of a normal "docker compose up": the service is in the
+# "mqtt" profile, and this override file also sets the backend's broker URL.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.mqtt.yml --profile mqtt up -d
+#
+# To go back to the no-broker setup:
+#   docker compose -f docker-compose.yml -f docker-compose.mqtt.yml stop mosquitto
+#   docker compose up -d --force-recreate backend
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    profiles: ["mqtt"]
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+  backend:
+    environment:
+      MQTT_BROKER_URL: mqtt://mosquitto:1883

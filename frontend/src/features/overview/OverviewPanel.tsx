@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { listLocations } from "../config/locationsApi";
 import type { LocationSummary } from "../config/locationsApi";
 import { getOverview } from "./overviewApi";
+import { subscribeRealtime } from "../../services/realtime";
 import type { LocationOverview, OverviewDevice, OverviewReading } from "./overviewApi";
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
@@ -71,6 +72,25 @@ export default function OverviewPanel({ refreshKey = 0 }: { refreshKey?: number 
       if (mine === seq.current) setLoading(false);
     }
   }, []);
+
+  // Phase 12: a live event for this location (reading, alert or actuator state, all carry
+  // location_id) refreshes the snapshot with one overview fetch, debounced to once a second.
+  useEffect(() => {
+    if (!locationId) return;
+    let timer: number | undefined;
+    const off = subscribeRealtime((e) => {
+      const p = e.payload as { location_id?: string | null } | null;
+      if (p?.location_id !== locationId || timer !== undefined) return;
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        void load(locationId);
+      }, 1000);
+    });
+    return () => {
+      off();
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [locationId, load]);
 
   // Selecting a location performs exactly one overview fetch.
   useEffect(() => {

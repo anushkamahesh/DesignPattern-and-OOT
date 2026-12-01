@@ -6,6 +6,7 @@ from uuid import UUID
 from src.domain.events.bus import EventBus
 from src.domain.events.events import (
     ActuatorStateChanged,
+    AlertCreated,
     CommandFailed,
     ReadingCreated,
     ThresholdCrossed,
@@ -51,19 +52,39 @@ class MoistureThresholdSubscriber:
 
 
 class AlertPersistenceSubscriber:
-    """Turns events into alert rows. It is the only place that knows which events
-    become alerts, and with what severity and message."""
+    """Turns events into alert rows, then announces each stored alert as AlertCreated
+    so other subscribers (the dashboard WebSocket) can follow. It is the only place
+    that knows which events become alerts, and with what severity and message."""
 
     def __init__(self, repo) -> None:
         self._repo = repo
+        self._bus: Optional[EventBus] = None
 
     def register(self, bus: EventBus) -> None:
+        self._bus = bus
         bus.subscribe(ThresholdCrossed, self.on_threshold_crossed)
         bus.subscribe(CommandFailed, self.on_command_failed)
         bus.subscribe(ActuatorStateChanged, self.on_state_changed)
 
+    def _store(self, **fields) -> None:
+        row = self._repo.insert(**fields)
+        if self._bus is not None:
+            self._bus.publish(
+                AlertCreated(
+                    alert_id=row.id,
+                    event_type=row.event_type,
+                    severity=row.severity,
+                    message=row.message,
+                    status=row.status,
+                    created_at=row.created_at,
+                    device_id=row.device_id,
+                    location_id=row.location_id,
+                    zone_id=row.zone_id,
+                )
+            )
+
     def on_threshold_crossed(self, event: ThresholdCrossed) -> None:
-        self._repo.insert(
+        self._store(
             event_type=ThresholdCrossed.name,
             severity="warning",
             message=THRESHOLD_MESSAGE,
@@ -73,7 +94,7 @@ class AlertPersistenceSubscriber:
         )
 
     def on_command_failed(self, event: CommandFailed) -> None:
-        self._repo.insert(
+        self._store(
             event_type=CommandFailed.name,
             severity="warning",
             message=event.message,
@@ -85,7 +106,7 @@ class AlertPersistenceSubscriber:
     def on_state_changed(self, event: ActuatorStateChanged) -> None:
         if event.state != ERROR_STATE:
             return
-        self._repo.insert(
+        self._store(
             event_type=ActuatorStateChanged.name,
             severity="critical",
             message=ERROR_MESSAGE,
